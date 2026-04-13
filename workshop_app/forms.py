@@ -4,7 +4,7 @@ from django import forms
 from django.utils import timezone
 
 from .models import (Profile, Workshop, Comment, department_choices, title, source, states, WorkshopType,
-                     AttachmentFile)
+                    AttachmentFile)
 
 try:
     from string import letters
@@ -26,7 +26,7 @@ class UserRegistrationForm(forms.Form):
     required_css_class = 'required'
     errorlist_css_class = 'errorlist'
     username = forms.CharField(max_length=32, help_text='''Letters, digits,
-                               period and underscore only.''')
+                            period and underscore only.''')
     email = forms.EmailField()
     password = forms.CharField(max_length=32, widget=forms.PasswordInput())
     confirm_password = forms.CharField(max_length=32, widget=forms.PasswordInput())
@@ -35,12 +35,12 @@ class UserRegistrationForm(forms.Form):
     last_name = forms.CharField(max_length=32)
     phone_number = forms.RegexField(regex=r'^.{10}$',
                                     error_messages={'invalid': "Phone number must be entered \
-                                                  in the format: '9999999999'.\
-                                                 Up to 10 digits allowed."})
+                                                in the format: '9999999999'.\
+                                                Up to 10 digits allowed."})
     institute = forms.CharField(max_length=128,
                                 help_text='Please write full name of your Institute/Organization')
     department = forms.ChoiceField(help_text='Department you work/study',
-                                   choices=department_choices)
+                                choices=department_choices)
     location = forms.CharField(max_length=255, help_text="Place/City")
     state = forms.ChoiceField(choices=states)
     how_did_you_hear_about_us = forms.ChoiceField(choices=source)
@@ -49,7 +49,7 @@ class UserRegistrationForm(forms.Form):
         u_name = self.cleaned_data["username"]
         if u_name.strip(UNAME_CHARS):
             msg = "Only letters, digits, period  are" \
-                  " allowed in username"
+                " allowed in username"
             raise forms.ValidationError(msg)
         try:
             User.objects.get(username__exact=u_name)
@@ -107,22 +107,22 @@ class UserLoginForm(forms.Form):
     """Creates a form which will allow the user to log into the system."""
 
     username = forms.CharField(max_length=32,
-                               widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Username'}))
+                            widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Username'}))
 
     password = forms.CharField(max_length=32,
-                               widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Password'}))
+                            widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Password'}))
 
     def clean(self):
-        super(UserLoginForm, self).clean()
-        try:
-            u_name, pwd = self.cleaned_data["username"], \
-                          self.cleaned_data["password"]
-            user = authenticate(username=u_name, password=pwd)
-        except Exception:
+        cleaned_data = super(UserLoginForm, self).clean()
+        u_name = cleaned_data.get("username")
+        pwd = cleaned_data.get("password")
+        if not u_name or not pwd:
             raise forms.ValidationError("Username and/or Password is not entered")
+        user = authenticate(username=u_name, password=pwd)
         if not user:
             raise forms.ValidationError("Invalid username/password")
-        return user
+        cleaned_data["user"] = user  # store user in cleaned_data
+        return cleaned_data
 
 
 class WorkshopForm(forms.ModelForm):

@@ -7,7 +7,7 @@ Login
 {% block content %}
 <h2 class="text-center">Login Page</h2>
 
-<form method="post" action="{% url 'login' %}">
+<form method="POST">
     {% csrf_token %}
     {{ form.as_p }}
     <button type="submit" class="btn btn-primary">Login</button>

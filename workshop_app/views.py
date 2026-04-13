@@ -101,30 +101,14 @@ def index(request):
 
 # TODO: Forgot password workflow
 def user_login(request):
-    """User Login"""
-
-    if request.user.is_authenticated:
-        return redirect(get_landing_page(request.user))
-
-    form = UserLoginForm(request.POST or None)
-
     if request.method == "POST":
+        form = UserLoginForm(request.POST)
         if form.is_valid():
-
-            user = form.cleaned_data.get("user")  # ✅ MUST be user object
-
-            if user is None:
-                return render(request, "workshop_app/login.html", {"form": form})
-
-            # SAFE PROFILE CHECK
-            profile, created = Profile.objects.get_or_create(user=user)
-
-            if profile.is_email_verified:
-                login(request, user)
-                return redirect(get_landing_page(user))
-            else:
-                return render(request, "workshop_app/activation.html")
-
+            user = form.cleaned_data.get("user")  # now this works
+            login(request, user)
+            return redirect(get_landing_page(user))
+    else:
+        form = UserLoginForm()
     return render(request, "workshop_app/login.html", {"form": form})
 
 def activate_user(request, key=None):
@@ -473,9 +457,6 @@ def view_own_profile(request):
 
     return render(request, "workshop_app/view_profile.html",
                 {"profile": profile, "Workshops": None, "form": form})
-from django.contrib.auth import logout
-from django.shortcuts import redirect
-from django.urls import reverse
 
 def user_logout(request):
     logout(request)
