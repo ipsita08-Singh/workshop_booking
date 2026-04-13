@@ -4,6 +4,8 @@ from workshop_app import views
 app_name = "workshop_app"
 
 urlpatterns = [
+    path('api/workshops/', views.workshop_list_api, name='workshop_list_api'),
+    
     path('', views.index, name='index'),
 
     path('register/', views.user_register, name="register"),

@@ -1,6 +1,8 @@
+import { useNavigate } from "react-router-dom";
 import React from 'react';
 
 function Dashboard() {
+    const navigate = useNavigate();
     return (
     <div style={styles.container}>
         <nav style={styles.navbar}>
@@ -26,7 +28,12 @@ function Dashboard() {
             <div style={styles.card}>
             <h3 style={styles.cardTitle}>Workshop Types</h3>
             <p style={styles.cardText}>Browse available workshop types and details.</p>
-            <button style={styles.cardBtn}>Browse</button>
+            <button 
+                style={styles.cardBtn}
+                onClick={() => navigate("/workshops")}
+>
+    Browse
+</button>
             </div>
         </div>
         </div>

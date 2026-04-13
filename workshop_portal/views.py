@@ -5,10 +5,6 @@ def index(request):
         return redirect('/workshop/')
     return redirect('/workshop/login/')
 
-
-# --------------------
-# LOGIN
-# --------------------
 def user_login(request):
 
     if request.user.is_authenticated:

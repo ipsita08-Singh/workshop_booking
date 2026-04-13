@@ -3,7 +3,22 @@ from django.db.models import Q
 from django.forms import inlineformset_factory, model_to_dict
 from django.http import JsonResponse, Http404
 from django.urls import reverse
+from django.http import JsonResponse
+from .models import Workshop
 
+def workshop_list_api(request):
+    workshops = Workshop.objects.all()
+
+    data = []
+    for w in workshops:
+        data.append({
+            "title": w.title,
+            "date": str(w.date),
+            "status": w.status
+        })
+
+    return JsonResponse(data, safe=False)
+    
 try:
     from StringIO import StringIO as string_io
 except ImportError:
@@ -96,10 +111,6 @@ def index(request):
 
     return redirect(reverse('workshop_app:login'))
 
-
-# User views
-
-# TODO: Forgot password workflow
 def user_login(request):
     if request.method == "POST":
         form = UserLoginForm(request.POST)
