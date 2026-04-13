@@ -1,16 +1,46 @@
-# Django Imports
 from django.shortcuts import redirect
-from django.urls import reverse
-from django.conf import settings
-
-# Local Imports
-from cms.models import Page
-
 
 def index(request):
-    page = Page.objects.filter(title=settings.HOME_PAGE_TITLE)
-    if page.exists():
-        redirect_url = reverse("cms:home", args=[page.first().permalink])
-    else:
-        redirect_url = reverse("workshop_app:index")
-    return redirect(redirect_url)
+    if request.user.is_authenticated:
+        return redirect('/workshop/')
+    return redirect('/workshop/login/')
+
+
+# --------------------
+# LOGIN
+# --------------------
+def user_login(request):
+
+    if request.user.is_authenticated:
+        return redirect('/workshop/')
+
+    form = UserLoginForm(request.POST or None)
+
+    if request.method == "POST":
+
+        if form.is_valid():
+            user = form.cleaned_data
+
+            if not user:
+                messages.error(request, "Invalid credentials")
+                return redirect('/workshop/login/')
+
+            profile, created = Profile.objects.get_or_create(user=user)
+
+            if getattr(profile, "is_email_verified", False):
+                login(request, user)
+                return redirect('/workshop/')
+            else:
+                return render(request, 'workshop_app/activation.html')
+
+        return render(request, 'workshop_app/login.html', {"form": form})
+
+    return render(request, 'workshop_app/login.html', {"form": form})
+
+
+# --------------------
+# LOGOUT
+# --------------------
+def user_logout(request):
+    logout(request)
+    return redirect('/workshop/login/')

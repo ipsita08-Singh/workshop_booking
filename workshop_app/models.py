@@ -1,3 +1,5 @@
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 import os
 import uuid
 import pandas as pd
@@ -113,8 +115,8 @@ class Profile(models.Model):
             max_length=32, choices=position_choices,
             default='coordinator',
             help_text='Select Coordinator if you want to organise a workshop\
-         in your college/school. <br> Select Instructor if you want to conduct\
-                 a workshop.')
+        in your college/school. <br> Select Instructor if you want to conduct\
+                a workshop.')
     how_did_you_hear_about_us = models.CharField(
         max_length=255, blank=True, choices=source
     )
@@ -201,8 +203,8 @@ class Workshop(models.Model):
     )
     date = models.DateField()
     STATUS_CHOICES = [(0, 'Pending'),
-                      (1, 'Accepted'),
-                      (2, 'Deleted')]
+                    (1, 'Accepted'),
+                    (2, 'Deleted')]
 
     status = models.IntegerField(choices=STATUS_CHOICES, default=0)
     tnc_accepted = models.BooleanField(
@@ -260,3 +262,11 @@ class Banner(models.Model):
 
     def __str__(self):
         return self.title
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from django.contrib.auth.models import User
+
+@receiver(post_save, sender=User)
+def create_profile(sender, instance, created, **kwargs):
+    if created:
+        Profile.objects.create(user=instance)

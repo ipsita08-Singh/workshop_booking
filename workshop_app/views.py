@@ -31,15 +31,18 @@ from .send_mails import send_email
 
 __author__ = "Akshen Doke"
 __credits__ = ["Mahesh Gudi", "Aditya P.", "Ankit Javalkar",
-               "Prathamesh Salunke", "Kiran Kishore",
-               "KhushalSingh Rajput", "Prabhu Ramachandran",
-               "Arun KP"]
+            "Prathamesh Salunke", "Kiran Kishore",
+            "KhushalSingh Rajput", "Prabhu Ramachandran",
+            "Arun KP"]
 
 
 # Helper functions
 
 def is_email_checked(user):
-    return user.profile.is_email_verified
+    try:
+        return user.profile.is_email_verified
+    except Profile.DoesNotExist:
+        return False
 
 
 def is_instructor(user):
@@ -53,12 +56,40 @@ def get_landing_page(user):
         return reverse('workshop_app:workshop_status_instructor')
     return reverse('workshop_app:workshop_status_coordinator')
 
+def user_register(request):
+    """User Registration form"""
 
+    if request.method == 'POST':
+        form = UserRegistrationForm(request.POST)
+
+        if form.is_valid():
+            username, password, key = form.save()
+            new_user = authenticate(username=username, password=password)
+            login(request, new_user)
+
+            user_position = request.user.profile.position
+
+            send_email(
+                request,
+                call_on='Registration',
+                user_position=user_position,
+                key=key
+            )
+
+            return render(request, 'workshop_app/activation.html')
+
+        else:
+            return render(request, "workshop_app/register.html", {"form": form})
+
+    else:
+        form = UserRegistrationForm()
+
+    return render(request, "workshop_app/register.html", {"form": form})
 # View functions
 
 def index(request):
     """Landing Page : Redirect to login page if not logged in
-                      Redirect to respective landing page according to position"""
+                    Redirect to respective landing page according to position"""
     user = request.user
     if user.is_authenticated and is_email_checked(user):
         return redirect(get_landing_page(user))
@@ -71,99 +102,41 @@ def index(request):
 # TODO: Forgot password workflow
 def user_login(request):
     """User Login"""
-    user = request.user
-    if user.is_superuser:
-        return redirect('/admin')
-    if user.is_authenticated:
-        return redirect(get_landing_page(user))
+
+    if request.user.is_authenticated:
+        return redirect(get_landing_page(request.user))
+
+    form = UserLoginForm(request.POST or None)
 
     if request.method == "POST":
-        form = UserLoginForm(request.POST)
         if form.is_valid():
-            user = form.cleaned_data
-            if user.profile.is_email_verified:
+
+            user = form.cleaned_data.get("user")  # ✅ MUST be user object
+
+            if user is None:
+                return render(request, "workshop_app/login.html", {"form": form})
+
+            # SAFE PROFILE CHECK
+            profile, created = Profile.objects.get_or_create(user=user)
+
+            if profile.is_email_verified:
                 login(request, user)
                 return redirect(get_landing_page(user))
             else:
-                return render(request, 'workshop_app/activation.html')
-        else:
-            return render(request, 'workshop_app/login.html', {"form": form})
-    else:
-        form = UserLoginForm()
-        return render(request, 'workshop_app/login.html', {"form": form})
+                return render(request, "workshop_app/activation.html")
 
-
-def user_logout(request):
-    """Logout"""
-    logout(request)
-    return render(request, 'workshop_app/logout.html')
-
+    return render(request, "workshop_app/login.html", {"form": form})
 
 def activate_user(request, key=None):
-    user = request.user
-    if user.is_superuser:
-        return redirect("/admin")
-    if key is None:
-        if user.is_authenticated and not user.profile.is_email_verified and \
-                timezone.now() > user.profile.key_expiry_time:
-            status = "1"
-            Profile.objects.get(user_id=user.profile.user_id).delete()
-            User.objects.get(id=user.profile.user_id).delete()
-            return render(request, 'workshop_app/activation.html',
-                          {'status': status})
-        elif user.is_authenticated and not user.profile.is_email_verified:
-            return render(request, 'workshop_app/activation.html')
-        elif user.is_authenticated and user.profile.is_email_verified:
-            status = "2"
-            return render(request, 'workshop_app/activation.html',
-                          {'status': status})
-        else:
-            return redirect(reverse("workshop_app:register"))
+    try:
+        profile = Profile.objects.get(activation_key=key)
+    except Profile.DoesNotExist:
+        return redirect("workshop_app:register")
 
-    user = Profile.objects.filter(activation_key=key)
-    if user.exists():
-        user = user.first()
-    else:
-        logout(request)
-        return redirect(reverse("workshop_app:register"))
+    profile.is_email_verified = True
+    profile.save()
 
-    user.is_email_verified = True
-    user.save()
-    status = "0"
-    return render(request, 'workshop_app/activation.html',
-                  {"status": status})
-
-
-def user_register(request):
-    """User Registration form"""
-    if request.method == 'POST':
-        form = UserRegistrationForm(request.POST)
-        if form.is_valid():
-            username, password, key = form.save()
-            new_user = authenticate(username=username, password=password)
-            login(request, new_user)
-            user_position = request.user.profile.position
-            send_email(
-                request, call_on='Registration',
-                user_position=user_position,
-                key=key
-            )
-            return render(request, 'workshop_app/activation.html')
-        else:
-            if request.user.is_authenticated:
-                return redirect('workshop:view_profile')
-            return render(
-                request, "workshop_app/register.html",
-                {"form": form}
-            )
-    else:
-        if request.user.is_authenticated and is_email_checked(request.user):
-            return redirect(get_landing_page(request.user))
-        elif request.user.is_authenticated:
-            return render(request, 'workshop_app/activation.html')
-        form = UserRegistrationForm()
-    return render(request, "workshop_app/register.html", {"form": form})
-
+    return render(request, "workshop_app/activation.html", {"status": "success"})
 
 # Workshop views
 
@@ -177,7 +150,7 @@ def workshop_status_coordinator(request):
         coordinator=user.id
     ).order_by('-date')
     return render(request, 'workshop_app/workshop_status_coordinator.html',
-                  {"workshops": workshops})
+                {"workshops": workshops})
 
 
 @login_required
@@ -193,8 +166,8 @@ def workshop_status_instructor(request):
     ) | Q(status=0)).order_by('-date')
 
     return render(request, 'workshop_app/workshop_status_instructor.html',
-                  {"workshops": workshops,
-                   "today": today})
+                {"workshops": workshops,
+                "today": today})
 
 
 @login_required
@@ -213,22 +186,22 @@ def accept_workshop(request, workshop_id):
 
     # For Instructor
     send_email(request, call_on='Booking Confirmed',
-               user_position='instructor',
-               workshop_date=str(workshop.date),
-               workshop_title=workshop.workshop_type.name,
-               user_name=workshop.coordinator.get_full_name(),
-               other_email=workshop.coordinator.email,
-               phone_number=coordinator_profile.phone_number,
-               institute=coordinator_profile.institute
-               )
+            user_position='instructor',
+            workshop_date=str(workshop.date),
+            workshop_title=workshop.workshop_type.name,
+            user_name=workshop.coordinator.get_full_name(),
+            other_email=workshop.coordinator.email,
+            phone_number=coordinator_profile.phone_number,
+            institute=coordinator_profile.institute
+            )
 
     # For Coordinator
     send_email(request, call_on='Booking Confirmed',
-               workshop_date=str(workshop.date),
-               workshop_title=workshop.workshop_type.name,
-               other_email=workshop.coordinator.email,
-               phone_number=request.user.profile.phone_number
-               )
+            workshop_date=str(workshop.date),
+            workshop_title=workshop.workshop_type.name,
+            other_email=workshop.coordinator.email,
+            phone_number=request.user.profile.phone_number
+            )
     return redirect(reverse('workshop_app:workshop_status_instructor'))
 
 
@@ -250,17 +223,17 @@ def change_workshop_date(request, workshop_id):
 
             # For Instructor
             send_email(request, call_on='Change Date',
-                       user_position='instructor',
-                       workshop_date=str(workshop_date),
-                       new_workshop_date=str(new_workshop_date.date())
-                       )
+                    user_position='instructor',
+                    workshop_date=str(workshop_date),
+                    new_workshop_date=str(new_workshop_date.date())
+                    )
 
             # For Coordinator
             send_email(request, call_on='Change Date',
-                       new_workshop_date=str(new_workshop_date.date()),
-                       workshop_date=str(workshop_date),
-                       other_email=workshop.first().coordinator.email
-                       )
+                    new_workshop_date=str(new_workshop_date.date()),
+                    workshop_date=str(workshop_date),
+                    other_email=workshop.first().coordinator.email
+                    )
     return redirect(reverse('workshop_app:workshop_status_instructor'))
 
 
@@ -292,14 +265,14 @@ def propose_workshop(request):
                     instructors = Profile.objects.filter(position='instructor')
                     for i in instructors:
                         send_email(request, call_on='Proposed Workshop',
-                                   user_position='instructor',
-                                   workshop_date=str(form_data.date),
-                                   workshop_title=form_data.workshop_type,
-                                   user_name=user.get_full_name(),
-                                   other_email=i.user.email,
-                                   phone_number=user.profile.phone_number,
-                                   institute=user.profile.institute
-                                   )
+                                user_position='instructor',
+                                workshop_date=str(form_data.date),
+                                workshop_title=form_data.workshop_type,
+                                user_name=user.get_full_name(),
+                                other_email=i.user.email,
+                                phone_number=user.profile.phone_number,
+                                institute=user.profile.institute
+                                )
                     messages.add_message(request, messages.SUCCESS, "Workshop proposed successfully")
                     return redirect(get_landing_page(user))
         # GET request
@@ -436,8 +409,8 @@ def workshop_details(request, workshop_id):
     else:
         workshop_comments = Comment.objects.filter(workshop=workshop, public=True)
     return render(request, 'workshop_app/workshop_details.html',
-                  {'workshop': workshop, 'workshop_comments': workshop_comments,
-                   'form': CommentsForm(initial={'public': True})})
+                {'workshop': workshop, 'workshop_comments': workshop_comments,
+                'form': CommentsForm(initial={'public': True})})
 
 
 @login_required
@@ -468,8 +441,8 @@ def view_profile(request, user_id):
             'date')
 
         return render(request, "workshop_app/view_profile.html",
-                      {"coordinator_profile": coordinator_profile,
-                       "Workshops": workshops})
+                    {"coordinator_profile": coordinator_profile,
+                    "Workshops": workshops})
     return redirect(get_landing_page(user))
 
 
@@ -499,4 +472,11 @@ def view_own_profile(request):
         form = ProfileForm(user=user, instance=profile)
 
     return render(request, "workshop_app/view_profile.html",
-                  {"profile": profile, "Workshops": None, "form": form})
+                {"profile": profile, "Workshops": None, "form": form})
+from django.contrib.auth import logout
+from django.shortcuts import redirect
+from django.urls import reverse
+
+def user_logout(request):
+    logout(request)
+    return redirect(reverse("workshop_app:login"))
