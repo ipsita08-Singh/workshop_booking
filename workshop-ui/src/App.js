@@ -1,8 +1,8 @@
-import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
-import WorkshopList from "./pages/WorkshopList";
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
+import WorkshopList from './pages/WorkshopList';
 import ProposeWorkshop from './pages/ProposeWorkshop';
 
 function App() {
@@ -13,7 +13,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/workshops" element={<WorkshopList />} />
         <Route path="/propose" element={<ProposeWorkshop />} />
-        <Route path="/workshop-types" element={<WorkshopTypeList />} />
+        <Route path="/workshop-types" element={<WorkshopList />} />
       </Routes>
     </Router>
   );
