@@ -16,6 +16,9 @@ function ProposeWorkshop() {
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        alert(`Workshop "${formData.title}" proposed for ${formData.date}!`);
+        setFormData({ title: '', date: '', description: '' });
+};
 
         fetch("http://127.0.0.1:8000/workshop/", {
             method: "POST",
