@@ -5,7 +5,7 @@ import Dashboard from "./pages/Dashboard";
 import WorkshopList from "./pages/WorkshopList";
 
 function App() {
-  return (
+  return <WorkshopList />;
     <Router>
       <Routes>
         <Route path="/" element={<Login />} />
@@ -13,6 +13,6 @@ function App() {
         <Route path="/workshops" element={<WorkshopList />} />
       </Routes>
     </Router>
-  );
+  ;
 }
 export default App;
