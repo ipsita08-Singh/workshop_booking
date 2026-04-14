@@ -1,3 +1,4 @@
+from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import redirect
 
 def index(request):
@@ -40,3 +41,21 @@ def user_login(request):
 def user_logout(request):
     logout(request)
     return redirect('/workshop/login/')
+import json
+from django.http import JsonResponse
+
+@csrf_exempt
+def workshop_list(request):
+    
+    if request.method == "GET":
+        data = [
+            {"id": 1, "title": "React Workshop", "date": "2026-04-20", "status": "Accepted"},
+            {"id": 2, "title": "Django Workshop", "date": "2026-04-22", "status": "Pending"}
+        ]
+        return JsonResponse(data, safe=False)
+
+    if request.method == "POST":
+        body = json.loads(request.body)
+        print("Received:", body)
+
+        return JsonResponse({"message": "Workshop added"}, status=201)
