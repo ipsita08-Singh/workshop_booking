@@ -1,44 +1,46 @@
-import { useNavigate } from "react-router-dom";
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 
 function Dashboard() {
-    const navigate = useNavigate();
-    return (
+  const navigate = useNavigate();
+
+  return (
     <div style={styles.container}>
-        <nav style={styles.navbar}>
+      <nav style={styles.navbar}>
         <span style={styles.brand}>FOSSEE Workshops</span>
         <button style={styles.logoutBtn}>Logout</button>
-        </nav>
-        <div style={styles.content}>
+      </nav>
+      <div style={styles.content}>
         <h2 style={styles.welcome}>Welcome!</h2>
         <p style={styles.subtitle}>
-            Information related to your workshops will be shown here.
+          Information related to your workshops will be shown here.
         </p>
         <div style={styles.grid}>
-            <div style={styles.card}>
+          <div style={styles.card}>
             <h3 style={styles.cardTitle}>Propose Workshop</h3>
             <p style={styles.cardText}>Request a new workshop on your preferred date.</p>
-            <button style={styles.cardBtn}>Propose</button>
-            </div>
-            <div style={styles.card}>
+            <button style={styles.cardBtn} onClick={() => navigate('/propose')}>
+              Propose
+            </button>
+          </div>
+          <div style={styles.card}>
             <h3 style={styles.cardTitle}>Workshop Status</h3>
             <p style={styles.cardText}>Check the status of your proposed workshops.</p>
-            <button style={styles.cardBtn}>View Status</button>
-            </div>
-            <div style={styles.card}>
+            <button style={styles.cardBtn} onClick={() => navigate('/workshops')}>
+              View Status
+            </button>
+          </div>
+          <div style={styles.card}>
             <h3 style={styles.cardTitle}>Workshop Types</h3>
             <p style={styles.cardText}>Browse available workshop types and details.</p>
-            <button 
-                style={styles.cardBtn}
-                onClick={() => navigate("/workshops")}
->
-    Browse
-</button>
-            </div>
+            <button style={styles.cardBtn} onClick={() => navigate('/workshop-types')}>
+              Browse
+            </button>
+          </div>
         </div>
-        </div>
+      </div>
     </div>
-    );
+  );
 }
 
 const styles = {

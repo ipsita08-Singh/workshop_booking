@@ -13,6 +13,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/workshops" element={<WorkshopList />} />
         <Route path="/propose" element={<ProposeWorkshop />} />
+        <Route path="/workshop-types" element={<WorkshopTypeList />} />
       </Routes>
     </Router>
   );
