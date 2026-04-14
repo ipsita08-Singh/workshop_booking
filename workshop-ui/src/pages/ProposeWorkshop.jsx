@@ -18,27 +18,11 @@ function ProposeWorkshop() {
         e.preventDefault();
         alert(`Workshop "${formData.title}" proposed for ${formData.date}!`);
         setFormData({ title: '', date: '', description: '' });
-};
-
-        fetch("http://127.0.0.1:8000/workshop/", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(formData)
-        })
-        .then(res => res.json())
-        .then(data => {
-            console.log(data);
-            alert("Workshop proposed successfully!");
-        })
-        .catch(err => console.error(err));
     };
 
     return (
         <div style={styles.container}>
             <h2 style={styles.heading}>Propose Workshop</h2>
-
             <form onSubmit={handleSubmit} style={styles.form}>
                 <input
                     type="text"
@@ -49,7 +33,6 @@ function ProposeWorkshop() {
                     required
                     style={styles.input}
                 />
-
                 <input
                     type="date"
                     name="date"
@@ -58,7 +41,6 @@ function ProposeWorkshop() {
                     required
                     style={styles.input}
                 />
-
                 <textarea
                     name="description"
                     placeholder="Description"
@@ -67,7 +49,6 @@ function ProposeWorkshop() {
                     required
                     style={styles.textarea}
                 />
-
                 <button type="submit" style={styles.button}>
                     Submit
                 </button>
